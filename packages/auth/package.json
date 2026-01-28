@@ -1,0 +1,24 @@
+{
+  "name": "@one-platform/auth",
+  "type": "module",
+  "exports": {
+    ".": {
+      "default": "./src/index.ts"
+    },
+    "./*": {
+      "default": "./src/*.ts"
+    }
+  },
+  "scripts": {},
+  "dependencies": {
+    "@one-platform/db": "workspace:*",
+    "@one-platform/env": "workspace:*",
+    "better-auth": "catalog:",
+    "dotenv": "catalog:",
+    "zod": "catalog:"
+  },
+  "devDependencies": {
+    "@one-platform/config": "workspace:*",
+    "typescript": "catalog:"
+  }
+}

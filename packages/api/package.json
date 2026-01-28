@@ -1,0 +1,27 @@
+{
+  "name": "@one-platform/api",
+  "type": "module",
+  "exports": {
+    ".": {
+      "default": "./src/index.ts"
+    },
+    "./*": {
+      "default": "./src/*.ts"
+    }
+  },
+  "scripts": {},
+  "dependencies": {
+    "@one-platform/auth": "workspace:*",
+    "@one-platform/db": "workspace:*",
+    "@one-platform/env": "workspace:*",
+    "@trpc/client": "catalog:",
+    "@trpc/server": "catalog:",
+    "dotenv": "catalog:",
+    "next": "catalog:",
+    "zod": "catalog:"
+  },
+  "devDependencies": {
+    "@one-platform/config": "workspace:*",
+    "typescript": "catalog:"
+  }
+}
