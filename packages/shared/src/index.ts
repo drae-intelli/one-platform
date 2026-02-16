@@ -1,4 +1,5 @@
 export * from "./enums";
+export * from "./gq-transitions";
 export * from "./interview-transitions";
 export { logger } from "./logger";
 export * from "./pagination";
