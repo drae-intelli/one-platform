@@ -1,5 +1,6 @@
 import { protectedProcedure, publicProcedure, router } from "../index";
 import { gqRouter } from "./gq";
+import { learningRouter } from "./learning";
 import { membershipRouter } from "./membership";
 import { peopleRouter } from "./people";
 import { structureRouter } from "./structure";
@@ -18,5 +19,6 @@ export const appRouter = router({
   membership: membershipRouter,
   people: peopleRouter,
   gq: gqRouter,
+  learning: learningRouter,
 });
 export type AppRouter = typeof appRouter;
