@@ -1,0 +1,964 @@
+# One Platform — tRPC API Route Registry
+# Generated from packages/api/src/routers/*
+# 71 endpoints across 10 domain routers + 2 root-level procedures
+
+# =============================================================================
+# Root
+# =============================================================================
+
+- path: healthCheck
+  type: query
+  auth: public
+  audit: null
+  description: Health check returning "OK"
+  input: {}
+
+- path: privateData
+  type: query
+  auth: protected
+  audit: null
+  description: Returns session user info (auth test)
+  input: {}
+
+# =============================================================================
+# structure — Org hierarchy (domains, orgs, projects, pods, cohorts)
+# =============================================================================
+
+- path: structure.domain.list
+  type: query
+  auth:
+    functionalArea: governance.structure
+    requiredLevel: view
+  audit: null
+  description: List domains, optionally including archived
+  input:
+    includeArchived: { type: boolean, required: false }
+
+- path: structure.domain.create
+  type: mutation
+  auth:
+    functionalArea: governance.structure
+    requiredLevel: create
+  audit: domain.created
+  description: Create a new domain
+  input:
+    name: { type: string, required: true }
+
+- path: structure.domain.archive
+  type: mutation
+  auth:
+    functionalArea: governance.structure
+    requiredLevel: admin
+  audit: domain.archived
+  description: Archive a domain by ID
+  input:
+    id: { type: uuid, required: true }
+
+- path: structure.organization.list
+  type: query
+  auth:
+    functionalArea: governance.structure
+    requiredLevel: view
+  audit: null
+  description: List organizations, optionally including archived
+  input:
+    includeArchived: { type: boolean, required: false }
+
+- path: structure.organization.create
+  type: mutation
+  auth:
+    functionalArea: governance.structure
+    requiredLevel: create
+  audit: organization.created
+  description: Create a new organization
+  input:
+    name: { type: string, required: true }
+    type: { type: enum, values: [internal, client, partner], required: true }
+
+- path: structure.project.list
+  type: query
+  paginated: true
+  auth:
+    functionalArea: governance.structure
+    requiredLevel: view
+  audit: null
+  description: Paginated list of projects with optional filters
+  input:
+    organizationId: { type: uuid, required: false }
+    domainId: { type: uuid, required: false }
+    status: { type: enum, values: [planned, active, paused, completed, archived], required: false }
+    cursor: { type: string, required: false }
+    limit: { type: number, required: false, default: 25 }
+
+- path: structure.project.create
+  type: mutation
+  auth:
+    functionalArea: governance.structure
+    requiredLevel: create
+  audit: project.created
+  description: Create a new project
+  input:
+    organizationId: { type: uuid, required: true }
+    domainId: { type: uuid, required: true }
+    name: { type: string, required: true }
+    status: { type: enum, values: [planned, active], required: false }
+    startDate: { type: string, required: false, nullable: true }
+    endDate: { type: string, required: false, nullable: true }
+    description: { type: string, required: false, nullable: true }
+    externalRef: { type: string, required: false, nullable: true }
+
+- path: structure.project.update
+  type: mutation
+  auth:
+    functionalArea: governance.structure
+    requiredLevel: edit
+  audit: project.updated
+  description: Update a project by ID (partial patch)
+  input:
+    id: { type: uuid, required: true }
+    patch:
+      name: { type: string, required: false }
+      status: { type: enum, values: [planned, active, paused, completed, archived], required: false }
+      startDate: { type: string, required: false, nullable: true }
+      endDate: { type: string, required: false, nullable: true }
+      description: { type: string, required: false, nullable: true }
+      externalRef: { type: string, required: false, nullable: true }
+
+- path: structure.pod.listByProject
+  type: query
+  auth:
+    functionalArea: governance.structure
+    requiredLevel: view
+  audit: null
+  description: List delivery pods for a project
+  input:
+    projectId: { type: uuid, required: true }
+    includeArchived: { type: boolean, required: false }
+
+- path: structure.pod.create
+  type: mutation
+  auth:
+    functionalArea: governance.structure
+    requiredLevel: create
+  audit: delivery_pod.created
+  description: Create a delivery pod under a project
+  input:
+    projectId: { type: uuid, required: true }
+    name: { type: string, required: true }
+    effectiveFrom: { type: string, required: true }
+    effectiveTo: { type: string, required: false, nullable: true }
+
+- path: structure.pod.update
+  type: mutation
+  auth:
+    functionalArea: governance.structure
+    requiredLevel: edit
+  audit: delivery_pod.updated
+  description: Update a delivery pod by ID (partial patch)
+  input:
+    id: { type: uuid, required: true }
+    patch:
+      name: { type: string, required: false }
+      status: { type: enum, values: [active, inactive, archived], required: false }
+      effectiveFrom: { type: string, required: false }
+      effectiveTo: { type: string, required: false, nullable: true }
+
+- path: structure.cohort.list
+  type: query
+  auth:
+    functionalArea: governance.structure
+    requiredLevel: view
+  audit: null
+  description: List cohorts, optionally including archived
+  input:
+    includeArchived: { type: boolean, required: false }
+
+- path: structure.cohort.create
+  type: mutation
+  auth:
+    functionalArea: governance.structure
+    requiredLevel: create
+  audit: cohort.created
+  description: Create a new cohort
+  input:
+    name: { type: string, required: true }
+    startDate: { type: string, required: false, nullable: true }
+    endDate: { type: string, required: false, nullable: true }
+
+- path: structure.cohort.update
+  type: mutation
+  auth:
+    functionalArea: governance.structure
+    requiredLevel: edit
+  audit: cohort.updated
+  description: Update a cohort by ID (partial patch)
+  input:
+    id: { type: uuid, required: true }
+    patch:
+      name: { type: string, required: false }
+      status: { type: enum, values: [active, archived], required: false }
+      startDate: { type: string, required: false, nullable: true }
+      endDate: { type: string, required: false, nullable: true }
+
+# =============================================================================
+# membership — Pod and cohort membership management
+# =============================================================================
+
+- path: membership.pod.assign
+  type: mutation
+  auth:
+    functionalArea: delivery.membership
+    requiredLevel: create
+  audit: delivery_pod_membership.created
+  description: Assign a user to a delivery pod (prevents overlapping memberships)
+  input:
+    deliveryPodId: { type: uuid, required: true }
+    userId: { type: string, required: true }
+    memberRole: { type: enum, values: [lead, member], required: false }
+    utilizationPct: { type: number, required: false, min: 0, max: 100 }
+    effectiveFrom: { type: string, required: true }
+
+- path: membership.pod.end
+  type: mutation
+  auth:
+    functionalArea: delivery.membership
+    requiredLevel: edit
+  audit: delivery_pod_membership.ended
+  description: End an active pod membership
+  input:
+    membershipId: { type: uuid, required: true }
+    effectiveTo: { type: string, required: true }
+
+- path: membership.cohort.add
+  type: mutation
+  auth:
+    functionalArea: academy.cohort_membership
+    requiredLevel: create
+  audit: cohort_membership.created
+  description: Add a user to a cohort (prevents overlapping memberships)
+  input:
+    cohortId: { type: uuid, required: true }
+    userId: { type: string, required: true }
+    effectiveFrom: { type: string, required: true }
+
+- path: membership.cohort.end
+  type: mutation
+  auth:
+    functionalArea: academy.cohort_membership
+    requiredLevel: edit
+  audit: cohort_membership.ended
+  description: End an active cohort membership
+  input:
+    membershipId: { type: uuid, required: true }
+    effectiveTo: { type: string, required: true }
+
+# =============================================================================
+# people — Profiles, emergency contacts, health, compliance, interviews
+# =============================================================================
+
+- path: people.list
+  type: query
+  paginated: true
+  auth:
+    functionalArea: people.profile
+    requiredLevel: view
+  audit: null
+  description: Paginated list of person profiles with filters and search
+  input:
+    domainId: { type: uuid, required: false }
+    projectId: { type: uuid, required: false }
+    deliveryPodId: { type: uuid, required: false }
+    cohortId: { type: uuid, required: false }
+    search: { type: string, required: false }
+    cursor: { type: string, required: false }
+    limit: { type: number, required: false, default: 25 }
+
+- path: people.getProfile
+  type: query
+  auth:
+    functionalArea: people.profile
+    requiredLevel: view
+    scope: self
+  audit: null
+  description: Get a person's full profile by userId
+  input:
+    userId: { type: string, required: true }
+
+- path: people.upsertProfile
+  type: mutation
+  auth:
+    functionalArea: people.profile
+    requiredLevel: edit
+    scope: self
+  audit: people.profile.updated
+  description: Create or update a person's profile
+  input:
+    userId: { type: string, required: true }
+    patch:
+      fullName: { type: string, required: false }
+      photoUrl: { type: string, required: false, nullable: true }
+      engagementType: { type: string, required: false, nullable: true }
+      roleTitle: { type: string, required: false, nullable: true }
+      availabilityText: { type: string, required: false, nullable: true }
+      availabilityHoursPerWeek: { type: number, required: false, nullable: true }
+      personalEmail: { type: string, required: false, nullable: true }
+      workEmail: { type: string, required: false, nullable: true }
+      contactNumber: { type: string, required: false, nullable: true }
+      homeLocation: { type: string, required: false, nullable: true }
+      workLocation: { type: string, required: false, nullable: true }
+      parish: { type: string, required: false, nullable: true }
+      dob: { type: string, required: false, nullable: true }
+      resumeUrl: { type: string, required: false, nullable: true }
+      fieldOfStudy: { type: string, required: false, nullable: true }
+      primaryTechStack: { type: string, required: false, nullable: true }
+      slidewareUrl: { type: string, required: false, nullable: true }
+      predictiveIndex: { type: string, required: false, nullable: true }
+
+- path: people.emergency.list
+  type: query
+  auth:
+    functionalArea: people.emergency_contact
+    requiredLevel: view
+    scope: self
+  audit: null
+  description: List emergency contacts for a user
+  input:
+    userId: { type: string, required: true }
+
+- path: people.emergency.upsert
+  type: mutation
+  auth:
+    functionalArea: people.emergency_contact
+    requiredLevel: edit
+    scope: self
+  audit: people.emergency_contact.updated
+  description: Create or update an emergency contact
+  input:
+    id: { type: uuid, required: false }
+    userId: { type: string, required: true }
+    name: { type: string, required: true }
+    phone: { type: string, required: true }
+    relationship: { type: string, required: true }
+    isPrimary: { type: boolean, required: true }
+
+- path: people.health.get
+  type: query
+  auth:
+    functionalArea: people.health
+    requiredLevel: view
+    scope: self
+  audit: null
+  description: Get health disclosure for a user
+  input:
+    userId: { type: string, required: true }
+
+- path: people.health.update
+  type: mutation
+  auth:
+    functionalArea: people.health
+    requiredLevel: edit
+    scope: self
+  audit: people.health.updated
+  description: Update a user's health disclosure
+  input:
+    userId: { type: string, required: true }
+    patch:
+      foodAllergies: { type: string, required: false, nullable: true }
+      dietaryRestrictions: { type: string, required: false, nullable: true }
+      medicalConditions: { type: string, required: false, nullable: true }
+
+- path: people.compliance.list
+  type: query
+  auth:
+    functionalArea: people.compliance
+    requiredLevel: view
+    scope: self
+  audit: null
+  description: List compliance records for a user
+  input:
+    userId: { type: string, required: true }
+
+- path: people.compliance.upsert
+  type: mutation
+  auth:
+    functionalArea: people.compliance
+    requiredLevel: edit
+    scope: self
+  audit: people.compliance.updated
+  description: Create or update a compliance record
+  input:
+    id: { type: uuid, required: false }
+    userId: { type: string, required: true }
+    complianceType: { type: string, required: true }
+    status: { type: enum, values: [valid, expired, pending, not_applicable], required: true }
+    effectiveDate: { type: string, required: false, nullable: true }
+    expiryDate: { type: string, required: false, nullable: true }
+    evidenceUrl: { type: string, required: false, nullable: true }
+    notes: { type: string, required: false, nullable: true }
+
+- path: people.interview.list
+  type: query
+  auth:
+    functionalArea: people.interview
+    requiredLevel: view
+    scope: self
+  audit: null
+  description: List interviews for a user
+  input:
+    userId: { type: string, required: true }
+
+- path: people.interview.upsert
+  type: mutation
+  auth:
+    functionalArea: people.interview
+    requiredLevel: edit
+    scope: self
+  audit: interview.created | interview.updated | interview.{status}
+  description: Create or update an interview with status transition validation
+  input:
+    id: { type: uuid, required: false }
+    userId: { type: string, required: true }
+    interviewerUserId: { type: string, required: false, nullable: true }
+    interviewerName: { type: string, required: false, nullable: true }
+    status: { type: enum, values: [scheduled, completed, feedback_pending, recommended, not_recommended, on_hold, cancelled], required: true }
+    feedback: { type: string, required: false, nullable: true }
+    interviewedAt: { type: string, required: false, nullable: true }
+
+- path: people.getPersonSummary
+  type: query
+  auth:
+    functionalArea: people.profile
+    requiredLevel: view
+    scope: self
+  audit: null
+  description: Aggregated person summary (profile, contacts, compliance, interviews)
+  input:
+    userId: { type: string, required: true }
+
+# =============================================================================
+# gq — GQ Testing (offerings, attempts, status)
+# =============================================================================
+
+- path: gq.offerings.list
+  type: query
+  auth:
+    functionalArea: gq.offerings
+    requiredLevel: view
+  audit: null
+  description: List GQ offerings, optionally including inactive
+  input:
+    includeInactive: { type: boolean, required: false }
+
+- path: gq.attempts.listByUser
+  type: query
+  auth:
+    functionalArea: gq.attempts
+    requiredLevel: view
+    scope: self
+  audit: null
+  description: List all GQ attempts for a user
+  input:
+    userId: { type: string, required: true }
+
+- path: gq.attempts.record
+  type: mutation
+  auth:
+    functionalArea: gq.attempts
+    requiredLevel: edit
+    scope: self
+  audit: gq.attempt.created | gq.attempt.began | gq.attempt.completed | gq.attempt.expired
+  description: Create or update a GQ attempt with status transition validation
+  input:
+    id: { type: uuid, required: false }
+    userId: { type: string, required: true }
+    gqOfferingId: { type: uuid, required: true }
+    status: { type: enum, values: [not_started, in_progress, completed, expired], required: true }
+    score0_100: { type: number, required: false, nullable: true, min: 0, max: 100 }
+    takenAt: { type: string, required: false, nullable: true }
+    evidenceUrl: { type: string, required: false, nullable: true }
+    source: { type: string, required: false, nullable: true }
+
+- path: gq.attempts.latestByOffering
+  type: query
+  auth:
+    functionalArea: gq.attempts
+    requiredLevel: view
+    scope: self
+  audit: null
+  description: Get the latest attempt per GQ offering for a user
+  input:
+    userId: { type: string, required: true }
+
+- path: gq.computeStatus
+  type: query
+  auth:
+    functionalArea: gq.attempts
+    requiredLevel: view
+    scope: self
+  audit: null
+  description: Aggregated GQ status (total offerings, completed count, per-offering latest)
+  input:
+    userId: { type: string, required: true }
+
+# =============================================================================
+# learning — Content, modules, assignments, completions, progress
+# =============================================================================
+
+- path: learning.content.list
+  type: query
+  auth:
+    functionalArea: learning.content
+    requiredLevel: view
+  audit: null
+  description: List learning content with optional filters
+  input:
+    program: { type: enum, values: [academy, client_delivery, internal_delivery, ops_resources], required: false }
+    status: { type: enum, values: [draft, active, archived], required: false }
+
+- path: learning.content.get
+  type: query
+  auth:
+    functionalArea: learning.content
+    requiredLevel: view
+  audit: null
+  description: Get learning content by ID with its modules ordered by sortOrder
+  input:
+    id: { type: uuid, required: true }
+
+- path: learning.content.create
+  type: mutation
+  auth:
+    functionalArea: learning.content
+    requiredLevel: create
+  audit: learning.content.created
+  description: Create learning content with initial status "draft"
+  input:
+    title: { type: string, required: true }
+    description: { type: string, required: false, nullable: true }
+    program: { type: enum, values: [academy, client_delivery, internal_delivery, ops_resources], required: true }
+
+- path: learning.module.create
+  type: mutation
+  auth:
+    functionalArea: learning.modules
+    requiredLevel: create
+  audit: learning.module.created
+  description: Create a learning module under a content item
+  input:
+    learningContentId: { type: uuid, required: true }
+    title: { type: string, required: true }
+    contentType: { type: enum, values: [link, document, video], required: true }
+    url: { type: string, required: true }
+    estimatedMinutes: { type: number, required: false, nullable: true }
+    sortOrder: { type: number, required: true }
+    isRequiredDefault: { type: boolean, required: false }
+
+- path: learning.module.update
+  type: mutation
+  auth:
+    functionalArea: learning.modules
+    requiredLevel: edit
+  audit: learning.module.updated | learning.module.archived
+  description: Update a learning module (partial patch, sets archivedAt on archive)
+  input:
+    id: { type: uuid, required: true }
+    patch:
+      title: { type: string, required: false }
+      url: { type: string, required: false }
+      sortOrder: { type: number, required: false }
+      status: { type: enum, values: [active, archived], required: false }
+
+- path: learning.assignment.create
+  type: mutation
+  auth:
+    functionalArea: learning.assignments
+    requiredLevel: create
+  audit: learning.assignment.created
+  description: Create a learning assignment targeting user/pod/cohort/project
+  input:
+    targetType: { type: enum, values: [user, delivery_pod, cohort, project], required: true }
+    targetId: { type: string, required: true }
+    scopeType: { type: enum, values: [content, module], required: true }
+    learningContentId: { type: uuid, required: false }
+    learningModuleId: { type: uuid, required: false }
+    isRequired: { type: boolean, required: true }
+    effectiveFrom: { type: string, required: true }
+    effectiveTo: { type: string, required: false, nullable: true }
+    dueDate: { type: string, required: false, nullable: true }
+    assignmentSource: { type: string, required: true }
+
+- path: learning.completions.mark
+  type: mutation
+  auth:
+    functionalArea: learning.completions
+    requiredLevel: edit
+    scope: self
+  audit: learning.completion.started | learning.completion.completed | learning.completion.overridden | learning.completion.reset
+  description: Upsert a completion record with transition validation and optional admin override
+  input:
+    userId: { type: string, required: true }
+    learningModuleId: { type: uuid, required: true }
+    status: { type: enum, values: [not_started, in_progress, completed], required: true }
+    override:
+      flag: { type: boolean, required: true }
+      reason: { type: string, required: false, nullable: true }
+
+- path: learning.progress.getByUser
+  type: query
+  auth:
+    functionalArea: learning.completions
+    requiredLevel: view
+    scope: self
+  audit: null
+  description: Get all modules with completion status for a user (defaults to not_started)
+  input:
+    userId: { type: string, required: true }
+
+# =============================================================================
+# assessment — 360 periods, submissions, scoring, aggregation, interventions
+# =============================================================================
+
+- path: assessment.period.ensure
+  type: mutation
+  auth:
+    functionalArea: assessment.periods
+    requiredLevel: create
+    scope: self
+  audit: assessment.period.ensured
+  description: Ensure an assessment period exists for a user/year/month (upsert)
+  input:
+    userId: { type: string, required: true }
+    year: { type: number, required: true }
+    month: { type: number, required: true, min: 1, max: 12 }
+
+- path: assessment.submission.createOrGetDraft
+  type: mutation
+  auth:
+    functionalArea: assessment.submissions
+    requiredLevel: create
+  audit: assessment.submission.created
+  description: Find existing submission or create a new draft with snapshot fields
+  input:
+    assessmentPeriodId: { type: uuid, required: true }
+    raterUserId: { type: string, required: false }
+    raterType: { type: enum, values: [team_lead, coach, peer, cross_functional, self, client_stakeholder], required: true }
+
+- path: assessment.submission.saveDraft
+  type: mutation
+  auth:
+    functionalArea: assessment.submissions
+    requiredLevel: edit
+  audit: assessment.submission.saved_draft
+  description: Save section scores on a draft submission (upsert per section)
+  input:
+    submissionId: { type: uuid, required: true }
+    sections:
+      - section: { type: enum, values: [attendance, execution, culture, academy, impact, risk_support, development_plan, overall_notes], required: true }
+        score0_100: { type: number, required: false, nullable: true, min: 0, max: 100 }
+        notes: { type: string, required: false, nullable: true }
+        evidence: { type: unknown, required: false }
+
+- path: assessment.submission.submit
+  type: mutation
+  auth:
+    functionalArea: assessment.submissions
+    requiredLevel: edit
+  audit: assessment.submission.submitted
+  description: Finalize a draft submission (draft -> submitted)
+  input:
+    submissionId: { type: uuid, required: true }
+
+- path: assessment.aggregate.recalculate
+  type: mutation
+  auth:
+    functionalArea: assessment.aggregation
+    requiredLevel: admin
+  audit: assessment.aggregate.recalculated
+  description: Recompute weighted scores from submitted assessments for a period
+  input:
+    assessmentPeriodId: { type: uuid, required: true }
+
+- path: assessment.intervention.upsert
+  type: mutation
+  auth:
+    functionalArea: assessment.interventions
+    requiredLevel: edit
+  audit: assessment.intervention.created | assessment.intervention.started | assessment.intervention.completed | assessment.intervention.cancelled
+  description: Create or update an intervention plan with transition validation
+  input:
+    id: { type: uuid, required: false }
+    assessmentPeriodId: { type: uuid, required: true }
+    ownerUserId: { type: string, required: false, nullable: true }
+    interventionType: { type: string, required: true }
+    timeline: { type: string, required: false, nullable: true }
+    successMetric: { type: string, required: false, nullable: true }
+    status: { type: enum, values: [planned, in_progress, completed, cancelled], required: true }
+
+- path: assessment.profile.get360
+  type: query
+  auth:
+    functionalArea: assessment.reports
+    requiredLevel: view
+    scope: self
+  audit: null
+  description: Composition endpoint returning person, aggregate, history, interventions, GQ latest
+  input:
+    userId: { type: string, required: true }
+    includeHistory: { type: boolean, required: false }
+
+- path: assessment.export.pdf
+  type: mutation
+  status: stub
+  auth:
+    functionalArea: assessment.reports
+    requiredLevel: view
+    scope: self
+  audit: null
+  description: PDF export (not yet implemented)
+  input:
+    userId: { type: string, required: true }
+    year: { type: number, required: false }
+    month: { type: number, required: false, min: 1, max: 12 }
+
+# =============================================================================
+# invoice — Submission, approval workflow
+# =============================================================================
+
+- path: invoice.listMine
+  type: query
+  paginated: true
+  auth:
+    functionalArea: invoice.submission
+    requiredLevel: view
+    scope: self
+  audit: null
+  description: Paginated list of invoices for the current user
+  input:
+    status: { type: enum, values: [draft, submitted, approved, rejected], required: false }
+    cursor: { type: string, required: false }
+    limit: { type: number, required: false, default: 25 }
+
+- path: invoice.create
+  type: mutation
+  auth:
+    functionalArea: invoice.submission
+    requiredLevel: create
+    scope: self
+  audit: invoice.created
+  description: Create a new draft invoice
+  input:
+    organizationId: { type: string, required: true }
+    projectId: { type: string, required: true }
+    deliveryPodId: { type: string, required: false, nullable: true }
+    periodStart: { type: string, required: true }
+    periodEnd: { type: string, required: true }
+    units: { type: number, required: true }
+    unitType: { type: string, required: true }
+    notes: { type: string, required: false, nullable: true }
+    attachmentUrls: { type: "string[]", required: false, nullable: true }
+
+- path: invoice.updateDraft
+  type: mutation
+  auth:
+    functionalArea: invoice.submission
+    requiredLevel: edit
+  audit: invoice.updated
+  description: Patch a draft invoice (only draft invoices editable)
+  input:
+    id: { type: uuid, required: true }
+    patch:
+      units: { type: number, required: false }
+      unitType: { type: string, required: false }
+      notes: { type: string, required: false, nullable: true }
+      attachmentUrls: { type: "string[]", required: false, nullable: true }
+      periodStart: { type: string, required: false }
+      periodEnd: { type: string, required: false }
+
+- path: invoice.submit
+  type: mutation
+  auth:
+    functionalArea: invoice.submission
+    requiredLevel: edit
+  audit: invoice.submitted
+  description: Submit a draft invoice (draft -> submitted)
+  input:
+    id: { type: uuid, required: true }
+
+- path: invoice.approval.queue
+  type: query
+  paginated: true
+  auth:
+    functionalArea: invoice.approval
+    requiredLevel: view
+  audit: null
+  description: Paginated queue of invoices awaiting approval
+  input:
+    organizationId: { type: string, required: false }
+    projectId: { type: string, required: false }
+    status: { type: enum, values: [draft, submitted, approved, rejected], required: false }
+    cursor: { type: string, required: false }
+    limit: { type: number, required: false, default: 25 }
+
+- path: invoice.approval.act
+  type: mutation
+  auth:
+    functionalArea: invoice.approval
+    requiredLevel: approve
+  audit: invoice.approved | invoice.rejected
+  description: Approve or reject a submitted invoice (self-approval blocked)
+  input:
+    invoiceId: { type: uuid, required: true }
+    action: { type: enum, values: [approved, rejected], required: true }
+    comment: { type: string, required: false, nullable: true }
+
+- path: invoice.export.pdf
+  type: mutation
+  status: stub
+  auth:
+    functionalArea: invoice.reports
+    requiredLevel: create
+  audit: null
+  description: PDF export (not yet implemented)
+  input:
+    invoiceId: { type: uuid, required: true }
+
+# =============================================================================
+# comms — Announcements and notification templates
+# =============================================================================
+
+- path: comms.announcements.list
+  type: query
+  paginated: true
+  auth:
+    functionalArea: comms.announcements
+    requiredLevel: view
+  audit: null
+  description: Paginated list of announcements with optional status filter
+  input:
+    status: { type: enum, values: [draft, published, archived], required: false }
+    cursor: { type: string, required: false }
+    limit: { type: number, required: false, default: 25 }
+
+- path: comms.announcements.create
+  type: mutation
+  auth:
+    functionalArea: comms.announcements
+    requiredLevel: create
+  audit: announcement.created
+  description: Create a draft announcement with targets
+  input:
+    title: { type: string, required: true }
+    body: { type: string, required: true }
+    priority: { type: enum, values: [normal, high, critical], required: false }
+    targets:
+      - targetType: { type: enum, values: [organization, domain, project, delivery_pod, cohort], required: true }
+        targetId: { type: string, required: true }
+    expiresAt: { type: string, required: false, nullable: true }
+
+- path: comms.announcements.publish
+  type: mutation
+  auth:
+    functionalArea: comms.announcements
+    requiredLevel: edit
+  audit: announcement.published
+  description: Publish a draft announcement (draft -> published)
+  input:
+    id: { type: uuid, required: true }
+
+- path: comms.announcements.archive
+  type: mutation
+  auth:
+    functionalArea: comms.announcements
+    requiredLevel: admin
+  audit: announcement.archived
+  description: Archive an announcement (draft|published -> archived)
+  input:
+    id: { type: uuid, required: true }
+
+- path: comms.templates.list
+  type: query
+  auth:
+    functionalArea: comms.notifications
+    requiredLevel: view
+  audit: null
+  description: List all notification templates
+  input: {}
+
+- path: comms.templates.upsert
+  type: mutation
+  auth:
+    functionalArea: comms.notifications
+    requiredLevel: admin
+  audit: notification_template.updated
+  description: Create or update a notification template
+  input:
+    id: { type: uuid, required: false }
+    eventType: { type: string, required: true }
+    subjectTemplate: { type: string, required: true }
+    bodyTemplate: { type: string, required: true }
+    isEnabled: { type: boolean, required: true }
+
+# =============================================================================
+# notifications — User notification feed
+# =============================================================================
+
+- path: notifications.listMine
+  type: query
+  paginated: true
+  auth: protected
+  audit: null
+  description: Paginated notification feed for the current user
+  input:
+    unreadOnly: { type: boolean, required: false }
+    cursor: { type: string, required: false }
+    limit: { type: number, required: false, default: 25 }
+
+- path: notifications.markRead
+  type: mutation
+  auth: protected
+  audit: null
+  description: Mark a notification as read (self-scope via ownership check)
+  input:
+    id: { type: uuid, required: true }
+
+# =============================================================================
+# analytics — Dashboard views and export registry
+# =============================================================================
+
+- path: analytics.views.listMine
+  type: query
+  auth:
+    functionalArea: analytics.dashboard_views
+    requiredLevel: view
+    scope: self
+  audit: null
+  description: List saved dashboard views for the current user
+  input:
+    viewType: { type: string, required: false }
+
+- path: analytics.views.save
+  type: mutation
+  auth:
+    functionalArea: analytics.dashboard_views
+    requiredLevel: edit
+    scope: self
+  audit: dashboard_view.created | dashboard_view.updated
+  description: Create or update a dashboard view (ownership enforced on update)
+  input:
+    id: { type: uuid, required: false }
+    name: { type: string, required: true }
+    viewType: { type: string, required: true }
+    filters: { type: unknown, required: true }
+
+- path: analytics.exports.listMine
+  type: query
+  paginated: true
+  auth:
+    functionalArea: analytics.exports
+    requiredLevel: view
+    scope: self
+  audit: null
+  description: Paginated list of export records for the current user
+  input:
+    cursor: { type: string, required: false }
+    limit: { type: number, required: false, default: 25 }

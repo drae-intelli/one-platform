@@ -13,10 +13,12 @@
     "db:push": "drizzle-kit push",
     "db:generate": "drizzle-kit generate",
     "db:studio": "drizzle-kit studio",
-    "db:migrate": "drizzle-kit migrate"
+    "db:migrate": "drizzle-kit migrate",
+    "db:seed": "bun --env-file=../../apps/web/.env run src/seed.ts"
   },
   "dependencies": {
     "@one-platform/env": "workspace:*",
+    "@one-platform/shared": "workspace:*",
     "dotenv": "catalog:",
     "drizzle-orm": "^0.45.1",
     "pg": "^8.17.1",

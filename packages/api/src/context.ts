@@ -1,13 +1,14 @@
+import { auth } from "@one-platform/auth";
 import type { NextRequest } from "next/server";
 
-import { auth } from "@one-platform/auth";
-
 export async function createContext(req: NextRequest) {
+  const requestId = crypto.randomUUID();
   const session = await auth.api.getSession({
     headers: req.headers,
   });
   return {
     session,
+    requestId,
   };
 }
 
