@@ -1,4 +1,5 @@
 import { protectedProcedure, publicProcedure, router } from "../index";
+import { analyticsRouter } from "./analytics";
 import { assessmentRouter } from "./assessment";
 import { commsRouter } from "./comms";
 import { gqRouter } from "./gq";
@@ -28,5 +29,6 @@ export const appRouter = router({
   invoice: invoiceRouter,
   comms: commsRouter,
   notifications: notificationsRouter,
+  analytics: analyticsRouter,
 });
 export type AppRouter = typeof appRouter;
