@@ -1,8 +1,11 @@
+import type { PermissionLevel } from "@one-platform/shared";
 import { logger } from "@one-platform/shared";
 import { initTRPC, TRPCError } from "@trpc/server";
 import { z } from "zod";
 
 import type { Context } from "./context";
+import type { ScopeContext } from "./services/authorize";
+import { authorize } from "./services/authorize";
 
 export const t = initTRPC.context<Context>().create({
   errorFormatter({ shape, error }) {
@@ -64,3 +67,75 @@ export const protectedProcedure = t.procedure
       },
     });
   });
+
+/**
+ * Creates a tRPC middleware that enforces authorization for a procedure.
+ *
+ * Usage:
+ * ```
+ * router({
+ *   myEndpoint: protectedProcedure
+ *     .input(z.object({ orgId: z.string() }))
+ *     .use(withAuthorization({
+ *       functionalArea: "people.profile",
+ *       requiredLevel: "view",
+ *       resolveContext: ({ input }) => ({ organizationId: input.orgId }),
+ *     }))
+ *     .query(({ ctx }) => { ... })
+ * })
+ * ```
+ */
+export function withAuthorization<TInput>(opts: {
+  functionalArea: string;
+  requiredLevel: PermissionLevel;
+  resolveContext: (params: {
+    ctx: Context & { session: NonNullable<Context["session"]> };
+    input: TInput;
+  }) => ScopeContext | Promise<ScopeContext>;
+}) {
+  return t.middleware(async ({ ctx, input, next }) => {
+    const session = ctx.session;
+    if (!session) {
+      throw new TRPCError({
+        code: "UNAUTHORIZED",
+        message: "Authentication required",
+      });
+    }
+
+    const targetContext = await opts.resolveContext({
+      ctx: ctx as Context & { session: NonNullable<Context["session"]> },
+      input: input as TInput,
+    });
+
+    const result = await authorize({
+      userId: session.user.id,
+      functionalArea: opts.functionalArea,
+      requiredLevel: opts.requiredLevel,
+      targetContext,
+    });
+
+    if (!result.authorized) {
+      throw new TRPCError({
+        code: "FORBIDDEN",
+        message: `Insufficient permissions for ${opts.functionalArea}:${opts.requiredLevel}`,
+      });
+    }
+
+    return next({
+      ctx: {
+        ...ctx,
+        session,
+        authorizedPermission: result.matchedPermission,
+      },
+    });
+  });
+}
+
+export type { AuditEntry } from "./services/audit";
+export { writeAuditLog } from "./services/audit";
+export type {
+  AuthorizeParams,
+  AuthorizeResult,
+  ScopeContext,
+} from "./services/authorize";
+export { authorize } from "./services/authorize";
