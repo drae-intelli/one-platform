@@ -1,3 +1,6 @@
 {
-  "extends": "@one-platform/config/tsconfig.base.json"
+  "extends": "@one-platform/config/tsconfig.base.json",
+  "compilerOptions": {
+    "strictNullChecks": true
+  }
 }
