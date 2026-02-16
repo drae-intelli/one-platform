@@ -14,6 +14,7 @@
     "@one-platform/auth": "workspace:*",
     "@one-platform/db": "workspace:*",
     "@one-platform/env": "workspace:*",
+    "@one-platform/shared": "workspace:*",
     "@trpc/client": "catalog:",
     "@trpc/server": "catalog:",
     "dotenv": "catalog:",

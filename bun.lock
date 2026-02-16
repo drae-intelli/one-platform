@@ -63,6 +63,7 @@
         "@one-platform/auth": "workspace:*",
         "@one-platform/db": "workspace:*",
         "@one-platform/env": "workspace:*",
+        "@one-platform/shared": "workspace:*",
         "@trpc/client": "catalog:",
         "@trpc/server": "catalog:",
         "dotenv": "catalog:",
@@ -96,6 +97,7 @@
       "name": "@one-platform/db",
       "dependencies": {
         "@one-platform/env": "workspace:*",
+        "@one-platform/shared": "workspace:*",
         "dotenv": "catalog:",
         "drizzle-orm": "^0.45.1",
         "pg": "^8.17.1",
@@ -120,6 +122,17 @@
       "devDependencies": {
         "@one-platform/config": "workspace:*",
         "@types/node": "^22.13.14",
+        "typescript": "catalog:",
+      },
+    },
+    "packages/shared": {
+      "name": "@one-platform/shared",
+      "version": "0.0.0",
+      "dependencies": {
+        "zod": "catalog:",
+      },
+      "devDependencies": {
+        "@one-platform/config": "workspace:*",
         "typescript": "catalog:",
       },
     },
@@ -421,6 +434,8 @@
     "@one-platform/db": ["@one-platform/db@workspace:packages/db"],
 
     "@one-platform/env": ["@one-platform/env@workspace:packages/env"],
+
+    "@one-platform/shared": ["@one-platform/shared@workspace:packages/shared"],
 
     "@open-draft/deferred-promise": ["@open-draft/deferred-promise@2.2.0", "", {}, "sha512-CecwLWx3rhxVQF6V4bAgPS5t+So2sTbPgAzafKkVizyi7tlwpcFpdFqq+wqF2OwNBmqFuu6tOyouTuxgpMfzmA=="],
 
