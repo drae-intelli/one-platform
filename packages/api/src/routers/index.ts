@@ -1,4 +1,6 @@
 import { protectedProcedure, publicProcedure, router } from "../index";
+import { membershipRouter } from "./membership";
+import { structureRouter } from "./structure";
 
 export const appRouter = router({
   healthCheck: publicProcedure.query(() => {
@@ -10,5 +12,7 @@ export const appRouter = router({
       user: ctx.session.user,
     };
   }),
+  structure: structureRouter,
+  membership: membershipRouter,
 });
 export type AppRouter = typeof appRouter;
