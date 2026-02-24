@@ -22,6 +22,9 @@ First, install the dependencies:
 bun install
 ```
 
+## Environment Setup
+See Environemnt & Deployment Guide md file for environment setup
+
 ## Database Setup
 
 This project uses PostgreSQL with Drizzle ORM.
